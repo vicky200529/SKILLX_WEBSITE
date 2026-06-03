@@ -4,6 +4,7 @@ import AuthLayout from '../layouts/AuthLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
 import ProtectedRoute from '../components/ProtectedRoute';
 import Landing from '../pages/Landing';
+import Demo from '../pages/Demo';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
 import ForgotPassword from '../pages/ForgotPassword';
@@ -19,6 +20,7 @@ export default function AppRoutes() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<Landing />} />
+        <Route path="/demo" element={<Demo />} />
       </Route>
 
       <Route element={<AuthLayout />}>
