@@ -2,7 +2,7 @@ import { forwardRef, useRef, useState, useCallback, useEffect, useImperativeHand
 import { motion } from 'framer-motion';
 import { Camera, CameraOff, Loader2 } from 'lucide-react';
 
-const WebcamView = forwardRef(function WebcamView(_props, ref) {
+const WebcamView = forwardRef(function WebcamView({ canvasRef, onStreamReady }, ref) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -28,8 +28,8 @@ const WebcamView = forwardRef(function WebcamView(_props, ref) {
       setStatus('requesting');
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
           facingMode: 'user',
         },
         audio: false,
@@ -37,6 +37,10 @@ const WebcamView = forwardRef(function WebcamView(_props, ref) {
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current.play();
+          if (onStreamReady) onStreamReady();
+        };
       }
       setIsStreaming(true);
       setStatus('live');
@@ -52,7 +56,7 @@ const WebcamView = forwardRef(function WebcamView(_props, ref) {
         setStatus('error');
       }
     }
-  }, []);
+  }, [onStreamReady]);
 
   const captureFrame = useCallback(() => {
     const video = videoRef.current;
@@ -68,7 +72,11 @@ const WebcamView = forwardRef(function WebcamView(_props, ref) {
   useImperativeHandle(ref, () => ({
     captureFrame,
     isStreaming: () => isStreaming,
-  }), [captureFrame, isStreaming]);
+    getVideoEl: () => videoRef.current,
+    getStream: () => streamRef.current,
+    startCamera,
+    stopCamera,
+  }), [captureFrame, isStreaming, startCamera, stopCamera]);
 
   useEffect(() => {
     return () => stopCamera();
@@ -79,7 +87,7 @@ const WebcamView = forwardRef(function WebcamView(_props, ref) {
       <div className="p-4 border-b border-surface-200 dark:border-surface-700 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Camera size={18} className="text-primary-500" />
-          <h3 className="font-semibold text-surface-900 dark:text-white">Webcam Preview</h3>
+          <h3 className="font-semibold text-surface-900 dark:text-white">Camera Feed</h3>
         </div>
         <div className="flex items-center gap-2">
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
@@ -108,7 +116,7 @@ const WebcamView = forwardRef(function WebcamView(_props, ref) {
 
       <div className="relative bg-black">
         {error ? (
-          <div className="aspect-[4/3] flex items-center justify-center p-8">
+          <div className="aspect-video flex items-center justify-center p-8">
             <div className="text-center">
               <CameraOff size={40} className="mx-auto mb-3 text-red-400" />
               <p className="text-red-400 font-medium text-sm">{error}</p>
@@ -126,13 +134,21 @@ const WebcamView = forwardRef(function WebcamView(_props, ref) {
             </div>
           </div>
         ) : (
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            className={`w-full aspect-[4/3] object-cover ${isStreaming ? 'opacity-100' : 'opacity-0'}`}
-          />
+          <div className="relative aspect-video">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className={`w-full h-full object-cover scale-x-[-1] ${isStreaming ? 'opacity-80' : 'opacity-0'}`}
+            />
+            {canvasRef && (
+              <canvas
+                ref={canvasRef}
+                className="absolute inset-0 w-full h-full pointer-events-none scale-x-[-1]"
+              />
+            )}
+          </div>
         )}
 
         {!isStreaming && !error && (
