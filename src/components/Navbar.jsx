@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth';
 
 const navLinks = [
   { path: '/', label: 'Home' },
+  { path: '/demo', label: 'Demo' },
   { path: '/login', label: 'Login', auth: false },
   { path: '/register', label: 'Register', auth: false },
 ];
